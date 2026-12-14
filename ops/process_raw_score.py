@@ -99,6 +99,15 @@ def read_chain_set(filename):
     return chain_set
 
 
+def ca_score_lines(p, residue_dict, chain_name):
+    """Per-residue smoothed score as "chain resnum score" lines, one per residue that has a CA atom."""
+    lines = []
+    for resn in p:
+        if any(item[1].strip() == "CA" for item in residue_dict.get(resn, [])):
+            lines.append("%s %d %.4f\n" % (chain_name, int(resn), p[resn][3]))
+    return lines
+
+
 def save_pdb_with_score(p,residue_dict,filename):
     
     

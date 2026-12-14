@@ -79,11 +79,15 @@ if __name__ == "__main__":
         os.system(exe_path+" -i "+new_map_path+" -p "+output_path+" -Q "+str(pdb_path)+" >"+raw_score_save_path)
 
         #smooth the score to give the final output
-        from ops.process_raw_score import read_pdb_info,get_resscore,save_pdb_with_score,read_chain_set,get_resscore_atom
+        from ops.process_raw_score import read_pdb_info,get_resscore,save_pdb_with_score,read_chain_set,get_resscore_atom,ca_score_lines
         window_size = params['window']
         window_size_atom = 9
         score_save_path = os.path.join(save_path,"daq_score_w"+str(window_size)+".pdb")
         score_save_path_atom = os.path.join(save_path,"daq_score_atom_w"+str(window_size_atom)+".pdb")
+        score_txt_path = os.path.join(save_path,"daq_score.txt")
+        score_txt_path_atom = os.path.join(save_path,"daq_score_atom.txt")
+        score_txt_lines = []
+        score_txt_lines_atom = []
         chain_list = read_chain_set(pdb_path)
         print("total different chains:",chain_list)
         for chain_name in chain_list:
@@ -91,11 +95,18 @@ if __name__ == "__main__":
             score_dict = get_resscore(raw_score_save_path,window_size,chain_name)
             residue_dict = read_pdb_info(pdb_path,chain_name)
             save_pdb_with_score(score_dict, residue_dict,score_chain_save_path)
+            score_txt_lines += ca_score_lines(score_dict, residue_dict, chain_name)
 
             score_chain_save_path_atom = os.path.join(save_path,"daq_score_atom_w"+str(window_size_atom)+"_"+str(chain_name)+".pdb")
             score_dict_atom = get_resscore_atom(raw_score_save_path,window_size_atom,chain_name)
             residue_dict_atom = read_pdb_info(pdb_path,chain_name)
             save_pdb_with_score(score_dict_atom, residue_dict_atom, score_chain_save_path_atom)
+            score_txt_lines_atom += ca_score_lines(score_dict_atom, residue_dict_atom, chain_name)
+        #per-residue (CA) score tables
+        with open(score_txt_path,'w') as wfile:
+            wfile.writelines(score_txt_lines)
+        with open(score_txt_path_atom,'w') as wfile:
+            wfile.writelines(score_txt_lines_atom)
         #concat all chain visualization together
         with open(score_save_path,'w') as wfile:
             for chain_name in chain_list:
@@ -116,6 +127,7 @@ if __name__ == "__main__":
                             line = rfile.readline()
         print("Please check result here: %s"%score_save_path)
         print("Please check result here: %s"%score_save_path_atom)
+        print("Per-residue CA scores: %s, %s"%(score_txt_path,score_txt_path_atom))
 
         print("Please open it in pymol and visualize it by putting the following command to Pymol:")
         print("-"*100)
@@ -159,7 +171,7 @@ if __name__ == "__main__":
         new_map_path = os.path.join(save_path,map_name+"_new.mrc")
 
         #smooth the score to give the final output
-        from ops.process_raw_score import read_pdb_info,get_resscore,save_pdb_with_score,read_chain_set
+        from ops.process_raw_score import read_pdb_info,get_resscore,save_pdb_with_score,read_chain_set,ca_score_lines
         window_size = params['window']
         listfiles = [x for x in os.listdir(pdb_dir) if ".pdb" in x]
         root_save_path = save_path
@@ -172,11 +184,15 @@ if __name__ == "__main__":
             score_save_path = os.path.join(save_path,"daq_score_w"+str(window_size)+".pdb")
             chain_list = read_chain_set(pdb_path)
             print("%s total different chains :"%pdb_item,chain_list)
+            score_txt_lines = []
             for chain_name in chain_list:
                 score_chain_save_path = os.path.join(save_path,"daq_score_w"+str(window_size)+"_"+str(chain_name)+".pdb")
                 score_dict = get_resscore(raw_score_save_path,window_size,chain_name)
                 residue_dict = read_pdb_info(pdb_path,chain_name)
                 save_pdb_with_score(score_dict, residue_dict,score_chain_save_path)
+                score_txt_lines += ca_score_lines(score_dict, residue_dict, chain_name)
+            with open(os.path.join(save_path,"daq_score.txt"),'w') as wfile:
+                wfile.writelines(score_txt_lines)
             #concat all chain visualization together
             with open(score_save_path,'w') as wfile:
                 for chain_name in chain_list:
